@@ -418,7 +418,10 @@ func getAPIBindings(ctx context.Context, kcpClusterClient kcpclientset.ClusterIn
 
 	apiBindings, err := kcpClusterClient.Cluster(clusterName).ApisV1alpha2().APIBindings().List(ctx, metav1.ListOptions{})
 	// If the user is not allowed to view APIBindings in the workspace, there's nothing to show.
-	if apierrors.IsForbidden(err) {
+	// If the server does not serve apis.kcp.io/v1alpha2 (e.g. an older kcp version), the resource
+	// is reported as not found. This check is advisory only, so suppress the error in both cases
+	// rather than surfacing it to the user.
+	if apierrors.IsForbidden(err) || apierrors.IsNotFound(err) {
 		return nil, nil
 	}
 	if err != nil {
